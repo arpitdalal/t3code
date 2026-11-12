@@ -1,10 +1,14 @@
-import { TextGenerationError } from "@t3tools/contracts/git";
 import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+import { ProviderSetupError } from "@t3tools/contracts/providerSetup";
 import { KiroSettings } from "../settings.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import type * as HttpClient from "effect/http/HttpClient";
+import { makeKiroMcp, makeKiroMcpAuth } from "./mcp.ts";
 
 import type * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
 import {
@@ -23,11 +27,15 @@ import {
   makeProviderSnapshotSettingsSource,
   type ProviderSnapshotSettings,
 } from "@t3tools/provider-core/server/snapshotSettings";
-import type { ProviderTextGeneration } from "@t3tools/provider-core/server/textGeneration";
-import { makeLazyProviderAdapter } from "@t3tools/provider-core/server/lazyAdapter";
+import {
+  loadProviderModule,
+  makeLazyProviderAdapter,
+  makeLazyProviderTextGeneration,
+} from "@t3tools/provider-core/server/lazyAdapter";
 import { acpSelectionTransition } from "@t3tools/provider-core/server/selectionTransition";
 import type { KiroAdapterDriverEnv } from "./adapter.ts";
 import { KiroProviderCapabilities } from "./constants.ts";
+import { discoverKiroSkills } from "./skills.ts";
 import {
   buildInitialKiroProviderSnapshot,
   checkKiroProviderStatus,
@@ -43,26 +51,9 @@ const MAINTENANCE = makeManualOnlyProviderMaintenanceCapabilities({
   packageName: null,
 });
 
-const unsupportedTextGeneration: ProviderTextGeneration = (() => {
-  const unsupported = (operation: string) =>
-    Effect.fail(
-      new TextGenerationError({
-        operation,
-        detail: "Kiro does not provide application text generation.",
-      }),
-    );
-  return {
-    generateCommitMessage: () => unsupported("generateCommitMessage"),
-    generatePrContent: () => unsupported("generatePrContent"),
-    generateBranchName: () => unsupported("generateBranchName"),
-    generateThreadTitle: () => unsupported("generateThreadTitle"),
-    generateReviewGuide: () => unsupported("generateReviewGuide"),
-    generateTranscriptionPostProcessing: () => unsupported("generateTranscriptionPostProcessing"),
-  };
-})();
-
 export type KiroDriverEnv =
   | KiroAdapterDriverEnv
+  | HttpClient.HttpClient
   | ChildProcessSpawner.ChildProcessSpawner
   | ProviderHost.ProviderHost;
 
@@ -82,6 +73,8 @@ export const KiroDriver: ProviderDriver<KiroSettings, KiroDriverEnv> = {
     enabled,
     config,
   }) {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const processEnv = yield* mergeProviderInstanceEnvironment(
       environment,
@@ -91,12 +84,16 @@ export const KiroDriver: ProviderDriver<KiroSettings, KiroDriverEnv> = {
       driverKind: DRIVER_KIND,
       instanceId,
     });
-    const stampIdentity = withInstanceIdentity({
+    const stampInstanceIdentity = withInstanceIdentity({
       instanceId,
       driverKind: DRIVER_KIND,
       displayName,
       accentColor,
       continuationGroupKey: continuationIdentity.continuationKey,
+    });
+    const stampIdentity = (current: Parameters<typeof stampInstanceIdentity>[0]) => ({
+      ...stampInstanceIdentity(current),
+      setup: { canAuthenticate: true, canInstall: false },
     });
     const effectiveConfig = {
       ...config,
@@ -128,6 +125,32 @@ export const KiroDriver: ProviderDriver<KiroSettings, KiroDriverEnv> = {
       ),
     );
 
+    const mcp = yield* makeKiroMcp({ instanceId, environment: processEnv });
+    const mcpAuth = yield* makeKiroMcpAuth({
+      mcp,
+      makeRuntime: Effect.fnUntraced(function* (cwd) {
+        const { makeKiroAcpRuntime } = yield* loadProviderModule(
+          () => import("./acpSupport.ts"),
+        ).pipe(
+          Effect.mapError(
+            (cause) =>
+              new ProviderSetupError({
+                instanceId,
+                operation: "authenticate",
+                detail: "Could not load the Kiro runtime.",
+                cause,
+              }),
+          ),
+        );
+        return yield* makeKiroAcpRuntime({
+          settings: effectiveConfig,
+          environment: processEnv,
+          cwd,
+          clientInfo: { name: "t3-code", version: "0.0.0" },
+          clientCapabilities: { _meta: { kiro: { secretStorage: true, openExternalUrl: true } } },
+        }).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
+      }),
+    });
     // "Kiro default" selects the default the snapshot read from Kiro's model list.
     const orchestrationAdapter = yield* makeLazyProviderAdapter({
       instanceId,
@@ -136,9 +159,14 @@ export const KiroDriver: ProviderDriver<KiroSettings, KiroDriverEnv> = {
       planSelectionTransition: (transition) => Effect.succeed(acpSelectionTransition(transition)),
       loadModule: () => import("./adapter.ts"),
       create: ({ makeKiroAdapterDriver }) =>
-        makeKiroAdapterDriver(
-          snapshot.getSnapshot.pipe(Effect.map((current) => kiroDefaultModelId(current.models))),
-        ).create({
+        makeKiroAdapterDriver({
+          defaultModel: snapshot.getSnapshot.pipe(
+            Effect.map((current) => kiroDefaultModelId(current.models)),
+          ),
+          mcp,
+          onMcpStatus: () => mcpAuth.refreshMethods ?? Effect.void,
+          ...(mcpAuth.withAccess ? { withMcpAccess: mcpAuth.withAccess } : {}),
+        }).create({
           instanceId,
           displayName,
           accentColor,
@@ -156,8 +184,24 @@ export const KiroDriver: ProviderDriver<KiroSettings, KiroDriverEnv> = {
       accentColor,
       enabled,
       snapshot,
+      snapshotForCwd: (cwd) =>
+        !enabled
+          ? snapshot.getSnapshot
+          : Effect.all([snapshot.getSnapshot, discoverKiroSkills(cwd, processEnv)]).pipe(
+              Effect.map(([current, skills]) => ({ ...current, skills })),
+              Effect.provideService(FileSystem.FileSystem, fileSystem),
+              Effect.provideService(Path.Path, path),
+            ),
       orchestrationAdapter,
-      textGeneration: unsupportedTextGeneration,
+      auth: mcpAuth,
+      textGeneration: yield* makeLazyProviderTextGeneration({
+        driver: DRIVER_KIND,
+        load: Effect.promise(() => import("./textGeneration.ts")).pipe(
+          Effect.flatMap(({ makeKiroTextGeneration }) =>
+            makeKiroTextGeneration(effectiveConfig, processEnv),
+          ),
+        ),
+      }),
     } satisfies ProviderInstance;
   }),
 };

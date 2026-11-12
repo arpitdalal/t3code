@@ -5,6 +5,10 @@ import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import type { KiroSettings } from "../settings.ts";
 import { getModelSelectionStringOptionValue } from "@t3tools/shared/model";
 import type * as SecureRandom from "effect/crypto/SecureRandom";
+import type * as Digest from "effect/crypto/Digest";
+import type { ProviderAuthController } from "@t3tools/provider-core/server/auth";
+import { makeKiroMcp, type KiroMcp } from "./mcp.ts";
+import { KiroProviderCapabilities } from "./constants.ts";
 import * as Effect from "effect/Effect";
 import type * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
@@ -54,7 +58,18 @@ const KIRO_DEFAULT_MODEL = "default";
 const KIRO_COMPACT_METHOD = "_kiro/session/compact";
 const KIRO_STEER_METHOD = "_session/steer";
 const KIRO_FALLBACK_DEFAULT_MODEL = "auto";
-import { KiroProviderCapabilities } from "./constants.ts";
+const KiroContextUsage = Schema.Struct({
+  kind: Schema.Literal("context_usage"),
+  contextUsage: Schema.optional(
+    Schema.Struct({
+      usagePercentage: Schema.Number.check(Schema.isBetween({ minimum: 0, maximum: 100 })),
+    }),
+  ),
+  usagePercentage: Schema.optional(
+    Schema.Number.check(Schema.isBetween({ minimum: 0, maximum: 100 })),
+  ),
+});
+const decodeKiroContextUsage = Schema.decodeUnknownOption(KiroContextUsage);
 
 const KiroCompactResult = Schema.Struct({ success: Schema.Boolean });
 const decodeKiroCompactResult = Schema.decodeUnknownOption(KiroCompactResult);
@@ -171,6 +186,9 @@ export interface KiroAdapterOptions {
    * default). Absent, it is `auto`.
    */
   readonly defaultModel?: Effect.Effect<string>;
+  readonly mcp?: KiroMcp;
+  readonly withMcpAccess?: ProviderAuthController["withAccess"];
+  readonly onMcpStatus?: () => Effect.Effect<void>;
   /** Replaces the `kiro-cli` launch (replay tests). Kiro's session setup still applies. */
   readonly makeRuntime?: (
     input: AcpAdapterRuntimeInput,
@@ -496,12 +514,14 @@ function extractKiroSubagentUpdate(tool: AcpToolCallState): AcpAdapterSubagentUp
 function kiroPromptFailure(cause: unknown) {
   return makeProviderFailure({
     cause,
-    ...(isAcpRequestError(cause) ? { message: cause.errorMessage, code: String(cause.code) } : {}),
+    ...(isAcpRequestError(cause) ? { message: cause.message, code: String(cause.code) } : {}),
     class: "provider_error",
   });
 }
 
-function makeKiroAcpAdapterFlavor(options: KiroAdapterOptions): AcpAdapterFlavor {
+function makeKiroAcpAdapterFlavor(
+  options: KiroAdapterOptions & { readonly mcp: KiroMcp },
+): AcpAdapterFlavor {
   const makeRuntime =
     options.makeRuntime ??
     ((input: AcpAdapterRuntimeInput) => {
@@ -521,9 +541,38 @@ function makeKiroAcpAdapterFlavor(options: KiroAdapterOptions): AcpAdapterFlavor
     // Kiro V3 loads the user's hooks only when the client opts in. `v2` makes
     // Kiro run them itself; `enabled` alone hands them to the client as
     // `_kiro/hooks/*` requests, which T3 does not answer.
-    clientCapabilitiesMeta: { kiro: { hooks: { enabled: true, v2: true } } },
-    makeRuntime,
+    clientCapabilitiesMeta: { kiro: { hooks: { enabled: true, v2: true }, secretStorage: true } },
+    makeRuntime: (input) => {
+      const creation = Effect.gen(function* () {
+        const runtime = yield* makeRuntime(input);
+        const attached = yield* options.mcp.attach(runtime, {
+          cwd: input.cwd,
+          ...(options.onMcpStatus ? { onStatus: options.onMcpStatus } : {}),
+        });
+        yield* Effect.addFinalizer(() => attached.detach);
+        return attached.runtime;
+      });
+      return (options.withMcpAccess ? options.withMcpAccess(creation) : creation).pipe(
+        Effect.catchTags({
+          ProviderSetupError: (cause) =>
+            new EffectAcpErrors.AcpTransportError({
+              detail: "Finish or cancel Kiro MCP sign-in before starting a thread.",
+              cause,
+            }),
+        }),
+      );
+    },
     promptFailure: kiroPromptFailure,
+    sessionMetadata: (notification) => {
+      if (notification.update.sessionUpdate !== "session_info_update") return undefined;
+      const meta = notification.update._meta;
+      const usage =
+        typeof meta === "object" && meta !== null
+          ? Option.getOrUndefined(decodeKiroContextUsage(meta.kiro))
+          : undefined;
+      const percentage = usage?.contextUsage?.usagePercentage ?? usage?.usagePercentage;
+      return percentage === undefined ? undefined : { contextUsagePercentage: percentage };
+    },
     ignoreSessionUpdate: makeKiroCloudConfigFilter(),
     normalizeSessionUpdate: (notification) =>
       stripSteeringNote(normalizeKiroSessionUpdate(notification)),
@@ -559,9 +608,15 @@ function makeKiroAcpAdapterFlavor(options: KiroAdapterOptions): AcpAdapterFlavor
 export const makeKiroAdapter = Effect.fn("makeKiroAdapter")(function* (
   options: KiroAdapterOptions,
 ) {
+  const mcp =
+    options.mcp ??
+    (yield* makeKiroMcp({
+      instanceId: options.instanceId,
+      environment: options.environment,
+    }));
   return yield* makeAcpAdapter({
     instanceId: options.instanceId,
-    flavor: makeKiroAcpAdapterFlavor(options),
+    flavor: makeKiroAcpAdapterFlavor({ ...options, mcp }),
     selfInvocation: options.selfInvocation,
     environment: options.environment,
     ...(options.nativeLogging === undefined ? {} : { nativeLogging: options.nativeLogging }),
@@ -570,6 +625,7 @@ export const makeKiroAdapter = Effect.fn("makeKiroAdapter")(function* (
 });
 
 export type KiroAdapterDriverEnv =
+  | Digest.Digest
   | ChildProcessSpawner.ChildProcessSpawner
   | SecureRandom.SecureRandom
   | FileSystem.FileSystem
@@ -581,7 +637,7 @@ export type KiroAdapterDriverEnv =
 
 /** `defaultModel` reads Kiro's id for "Kiro default" from the provider snapshot. */
 export const makeKiroAdapterDriver = (
-  defaultModel: Effect.Effect<string>,
+  options: Pick<KiroAdapterOptions, "defaultModel" | "mcp" | "onMcpStatus" | "withMcpAccess">,
 ): ProviderAdapterDriver<KiroSettings, KiroAdapterDriverEnv> => ({
   create: Effect.fn("KiroAdapterDriver.create")(
     function* (input: ProviderAdapterDriverCreateInput<KiroSettings>) {
@@ -594,7 +650,7 @@ export const makeKiroAdapterDriver = (
         settings: { ...input.config, enabled: input.enabled },
         environment: yield* mergeProviderInstanceEnvironment(input.environment, hostEnvironment),
         selfInvocation,
-        defaultModel,
+        ...options,
         nativeLogging: (threadId) =>
           makeNativeLogger({
             nativeEventLogger: providerEventLoggers.native,

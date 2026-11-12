@@ -8341,5 +8341,17 @@
   "090873a9148d7a14": "Använd högst 48 tecken.",
   "e16b34af251301d1": "Ett annat tema har redan det namnet.",
   "b1735c6043d3add0": ["Ange en färg, till exempel ", ["example"], "."],
-  "3bc863e1b606f92e": "Klistra in JSON"
+  "3bc863e1b606f92e": "Klistra in JSON",
+  "6538eb4f261fd47e": "Anslutningar till MCP-servrar",
+  "2df9d499136e0c03": "MCP-servrar har en separat inloggning från ditt Kiro-konto. Inloggningsuppgifterna sparas i den här miljön.",
+  "b5660cd267c1a97a": "Glömma MCP-inloggningar?",
+  "a1036aa898a0acdc": ["Glömma alla Kiro MCP-inloggningar i ", ["environment"], "? Pågående Kiro-trådar stoppas. Du förblir inloggad på ditt Kiro-konto."],
+  "a4e76301b93c97ca": "Glöm MCP-inloggningar",
+  "4c7ddfeee6e7819c": "Anslut MCP-server",
+  "81637e5d81ca080e": "Ansluter",
+  "e651a6ace2617580": "Autentisering krävs",
+  "e42fd25c651cf773": "Inaktiverad",
+  "eaec0ef835b000c2": "Starta en Kiro-tråd för att kontrollera anslutningarna. Den senaste kontrollen visar resultatet från en tidigare session.",
+  "7e70266cd05aef0e": "Inga MCP-servrar hittades.",
+  "c6b18cfdf76efce6": ["Senaste kontroll: ", ["status"]]
 }

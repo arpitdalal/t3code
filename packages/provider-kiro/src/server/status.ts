@@ -34,6 +34,7 @@ const KIRO_DRIVER_KIND = ProviderDriverKind.make("kiro");
 const KIRO_PRESENTATION = {
   displayName: "Kiro",
   showInteractionModeToggle: false,
+  reportsContextWindow: true,
   supportedRuntimeModes: KIRO_SUPPORTED_RUNTIME_MODES,
 } as const;
 const EMPTY_CAPABILITIES: ModelCapabilities = createModelCapabilities({ optionDescriptors: [] });
@@ -87,7 +88,7 @@ const snapshot = (
     slashCommands: [COMPACT_SLASH_COMMAND],
     probe,
   }),
-  supportsTextGeneration: false,
+  supportsTextGeneration: true,
 });
 
 export const buildInitialKiroProviderSnapshot = Effect.fn(

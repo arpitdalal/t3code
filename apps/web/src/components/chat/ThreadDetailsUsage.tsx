@@ -349,7 +349,7 @@ function UsageAccessRow({
 export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowSnapshot }) {
   const maxTokens = usage.maxTokens != null && usage.maxTokens > 0 ? usage.maxTokens : null;
   const used =
-    maxTokens !== null && usage.usedPercentage !== null
+    usage.usedPercentage !== null
       ? Math.round(Math.max(0, Math.min(100, usage.usedPercentage)))
       : null;
   const threshold = usage.autoCompactThreshold ?? null;
@@ -399,9 +399,11 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
           tick={tick}
           muted
           value={
-            maxTokens !== null
-              ? `${usedTokens} / ${formatContextWindowTokens(maxTokens, locale)}`
-              : usedTokens
+            usage.usedTokens === null && used !== null
+              ? `${used}%`
+              : maxTokens !== null
+                ? `${usedTokens} / ${formatContextWindowTokens(maxTokens, locale)}`
+                : usedTokens
           }
           ariaValue={used !== null ? gt`${{ used }}% used` : gt`${{ usedTokens }} tokens used`}
           description={description}
@@ -412,7 +414,7 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
                   ? gt`Context: ${{ used }}% used`
                   : gt`Context: ${{ usedTokens }} tokens used`}
               </span>
-              {maxTokens !== null ? (
+              {maxTokens !== null && usage.usedTokens !== null ? (
                 <span className="text-muted-foreground">
                   {gt`${{ used: usage.usedTokens.toLocaleString(locale) }} of ${{ max: maxTokens.toLocaleString(locale) }} tokens`}
                 </span>

@@ -116,6 +116,16 @@ export function ProviderAuthenticationSection({
   const terminalQueue = useRef<ProviderAuthRespondInput[]>([]);
   const terminalSending = useRef(false);
   const auth = query.data;
+  const isMcpAuth = auth?.purpose === "mcp";
+  const mcpStatusLabels = {
+    Connected: gt`Connected`,
+    Connecting: gt`Connecting`,
+    "Authentication required": gt`Authentication required`,
+    "Connection failed": gt`Connection failed`,
+    "Not connected": gt`Not connected`,
+    "Not checked": gt`Not checked`,
+    Disabled: gt`Disabled`,
+  };
   const interaction = auth?.interaction;
   const active = isProviderSignInActive(auth);
   const signedIn = isProviderSignedIn(provider, auth);
@@ -125,7 +135,7 @@ export function ProviderAuthenticationSection({
   const { name } = providerNames(provider);
   const signInPlace = useSignInPlace(environmentId);
   useFinishedToast(
-    { running: active, succeeded: auth?.phase === "succeeded" },
+    { running: active && !isMcpAuth, succeeded: auth?.phase === "succeeded" && !isMcpAuth },
     gt`Signed in to ${{ provider: name }}`,
   );
   const canStart = provider.enabled && provider.installed;
@@ -159,21 +169,23 @@ export function ProviderAuthenticationSection({
               : interaction?.type === "credentials"
                 ? gt`Enter your credentials below.`
                 : gt`Choose how to save your sign-in below.`))
-    : canStart &&
-        keyText &&
-        provider.auth.status === "unauthenticated" &&
-        (signInPlace === null || needsExternalSetup)
-      ? keyText.choice
-      : providerAccountStatus(
-          provider,
-          auth,
-          {
-            discovering: isDiscovering,
-            checking: justInstalled && !provider.installed,
-            environment: signInPlace,
-          },
-          m,
-        );
+    : isMcpAuth
+      ? gt`MCP servers sign in separately from your Kiro account. Credentials are saved on this environment.`
+      : canStart &&
+          keyText &&
+          provider.auth.status === "unauthenticated" &&
+          (signInPlace === null || needsExternalSetup)
+        ? keyText.choice
+        : providerAccountStatus(
+            provider,
+            auth,
+            {
+              discovering: isDiscovering,
+              checking: justInstalled && !provider.installed,
+              environment: signInPlace,
+            },
+            m,
+          );
   const problem = error ?? query.error ?? (auth?.phase === "failed" ? auth.message : null);
   const disabled = readOnly || pending !== null || query.error !== null || isDiscovering;
   const draftId = `${auth?.flowId ?? ""}:${interaction?.id ?? ""}`;
@@ -266,12 +278,14 @@ export function ProviderAuthenticationSection({
   }
 
   async function signOut() {
-    const question = gt`Sign out of ${{ provider: name }} on ${{ environment: environmentLabel }}? This stops running threads that share this sign-in. Thread history is kept.`;
+    const question = isMcpAuth
+      ? gt`Forget all Kiro MCP sign-ins on ${{ environment: environmentLabel }}? Running Kiro threads will stop. Your Kiro account stays signed in.`
+      : gt`Sign out of ${{ provider: name }} on ${{ environment: environmentLabel }}? This stops running threads that share this sign-in. Thread history is kept.`;
     const note = providerSignOutNote(provider, environmentLabel);
     const confirmed = await ensureLocalApi().dialogs.confirm(
       note === null ? question : `${question} ${m(note)}`,
     );
-    if (confirmed && (await run("signOut", () => logout(target)))) {
+    if (confirmed && (await run("signOut", () => logout(target))) && !isMcpAuth) {
       toastManager.add({ type: "success", title: gt`Signed out of ${{ provider: name }}` });
     }
   }
@@ -280,7 +294,7 @@ export function ProviderAuthenticationSection({
   if (!providerAccountHasContent(provider, auth) && error === null) return null;
 
   const documentationUrl = needsExternalSetup ? provider.setup?.documentationUrl : undefined;
-  const email = signedIn && !active ? provider.auth.email?.trim() : undefined;
+  const email = signedIn && !active && !isMcpAuth ? provider.auth.email?.trim() : undefined;
 
   return (
     <SettingsRow
@@ -360,13 +374,17 @@ export function ProviderAuthenticationSection({
           ) : undefined
         ) : (
           <>
-            {signedIn ? (
+            {signedIn || isMcpAuth ? (
               <ProviderAccountMenu
                 switchLabel={
                   provider.setup?.canAuthenticate !== false && canStart
-                    ? usesCredentials
-                      ? gt`Reconnect`
-                      : gt`Switch account`
+                    ? isMcpAuth
+                      ? methods.length > 0
+                        ? gt`Connect MCP server`
+                        : null
+                      : usesCredentials
+                        ? gt`Reconnect`
+                        : gt`Switch account`
                     : null
                 }
                 methods={methods}
@@ -374,6 +392,7 @@ export function ProviderAuthenticationSection({
                 pending={pending === "start" || pending === "signOut"}
                 disabled={disabled || !auth}
                 onSwitch={startSignIn}
+                signOutLabel={isMcpAuth ? gt`Forget MCP sign-ins` : undefined}
                 onSignOut={
                   (provider.auth.canLogout ?? provider.setup?.canAuthenticate)
                     ? () => void signOut()
@@ -421,6 +440,29 @@ export function ProviderAuthenticationSection({
         )
       }
     >
+      {isMcpAuth && auth.mcpServers ? (
+        <div className="grid gap-2 py-2 text-sm">
+          <p className="text-xs text-muted-foreground">
+            {gt`Start a Kiro thread to check connections. Last check shows a previous session's result.`}
+          </p>
+          {auth.mcpServers.length === 0 ? (
+            <p>{gt`No MCP servers discovered.`}</p>
+          ) : (
+            <ul className="grid gap-1" aria-label={gt`MCP server connections`} aria-live="polite">
+              {auth.mcpServers.map((server) => (
+                <li key={server.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1">
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{server.name}</span>
+                  <span className="text-muted-foreground">
+                    {!server.live && server.status !== "Not checked" && server.status !== "Disabled"
+                      ? gt`Last check: ${{ status: mcpStatusLabels[server.status] }}`
+                      : mcpStatusLabels[server.status]}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : null}
       {interaction?.type === "terminal" ||
       interaction?.type === "credentials" ||
       interaction?.type === "plaintextStorage" ||
@@ -713,6 +755,7 @@ export function ProviderAccountMenu({
   pending,
   disabled,
   signOutDisabled = disabled,
+  signOutLabel,
   onSwitch,
   onSignOut,
   signOutBlocked = null,
@@ -724,12 +767,14 @@ export function ProviderAccountMenu({
   readonly pending: boolean;
   readonly disabled: boolean;
   readonly signOutDisabled?: boolean;
+  readonly signOutLabel?: string | undefined;
   readonly onSwitch: (methodId?: string) => void;
   readonly onSignOut: (() => void) | null;
   /** Why a sign-out that is missing here is, which shows it disabled. */
   readonly signOutBlocked?: string | null;
 }) {
   const gt = useGT();
+  const logoutLabel = signOutLabel ?? gt`Sign out`;
   if (switchLabel === null && onSignOut === null) return null;
   if (
     switchLabel === null ||
@@ -743,7 +788,7 @@ export function ProviderAccountMenu({
         onClick={() => (switchLabel === null ? onSignOut?.() : onSwitch())}
       >
         {pending ? <Spinner aria-hidden /> : null}
-        {switchLabel ?? gt`Sign out`}
+        {switchLabel ?? logoutLabel}
       </Button>
     );
   }
@@ -769,7 +814,7 @@ export function ProviderAccountMenu({
           <>
             <MenuSeparator />
             <MenuItem variant="destructive" disabled={signOutDisabled} onClick={onSignOut}>
-              {gt`Sign out`}
+              {logoutLabel}
             </MenuItem>
           </>
         ) : signOutBlocked ? (
@@ -785,7 +830,7 @@ export function ProviderAccountMenu({
                   className="data-disabled:pointer-events-auto"
                   disabled
                 >
-                  {gt`Sign out`}
+                  {logoutLabel}
                 </MenuItem>
               }
             />

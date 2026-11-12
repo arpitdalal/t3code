@@ -13026,5 +13026,14 @@
   "b6a3887f9f88accc": ["Blandat · ansluten på ", ["count"], " av ", ["total"]],
   "48f84d1e9a268072": ["Blandat · inloggad på ", ["count"], " av ", ["total"]],
   "e093287cf174e3bb": "Ingen behörighet att ändra",
-  "2b2a670d42a82cb0": "Avstängd"
+  "2b2a670d42a82cb0": "Avstängd",
+  "e651a6ace2617580": "Autentisering krävs",
+  "2df9d499136e0c03": "MCP-servrar har en separat inloggning från ditt Kiro-konto. Inloggningsuppgifterna sparas i den här miljön.",
+  "4c7ddfeee6e7819c": "Anslut MCP-server",
+  "a1036aa898a0acdc": ["Glömma alla Kiro MCP-inloggningar i ", ["environment"], "? Pågående Kiro-trådar stoppas. Du förblir inloggad på ditt Kiro-konto."],
+  "a4e76301b93c97ca": "Glöm MCP-inloggningar",
+  "eaec0ef835b000c2": "Starta en Kiro-tråd för att kontrollera anslutningarna. Den senaste kontrollen visar resultatet från en tidigare session.",
+  "7e70266cd05aef0e": "Inga MCP-servrar hittades.",
+  "6538eb4f261fd47e": "Anslutningar till MCP-servrar",
+  "c6b18cfdf76efce6": ["Senaste kontroll: ", ["status"]]
 }

@@ -13339,5 +13339,14 @@
   "b6a3887f9f88accc": ["Mixte · connecté sur ", ["count"], " sur ", ["total"]],
   "48f84d1e9a268072": ["Mixte · connecté sur ", ["count"], " sur ", ["total"]],
   "e093287cf174e3bb": "Pas d'autorisation de le modifier",
-  "2b2a670d42a82cb0": "Désactivé"
+  "2b2a670d42a82cb0": "Désactivé",
+  "e651a6ace2617580": "Authentification requise",
+  "2df9d499136e0c03": "La connexion aux serveurs MCP est distincte de celle à votre compte Kiro. Les identifiants sont enregistrés dans cet environnement.",
+  "4c7ddfeee6e7819c": "Connecter un serveur MCP",
+  "a1036aa898a0acdc": ["Oublier toutes les connexions Kiro MCP dans ", ["environment"], " ? Les fils Kiro en cours seront arrêtés. Votre compte Kiro restera connecté."],
+  "a4e76301b93c97ca": "Oublier les connexions MCP",
+  "eaec0ef835b000c2": "Démarrez un fil Kiro pour vérifier les connexions. La dernière vérification affiche le résultat d’une session précédente.",
+  "7e70266cd05aef0e": "Aucun serveur MCP détecté.",
+  "6538eb4f261fd47e": "Connexions aux serveurs MCP",
+  "c6b18cfdf76efce6": ["Dernière vérification : ", ["status"]]
 }

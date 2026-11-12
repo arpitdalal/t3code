@@ -46,6 +46,7 @@ import {
 import type {
   ProviderAuthMethod,
   ProviderAuthResponse,
+  ProviderAuthState,
   ProviderInstallState,
 } from "@t3tools/contracts/providerSetup";
 import type { ServerProvider } from "@t3tools/contracts/server";
@@ -288,6 +289,10 @@ export function ProviderAccount(props: {
     setAnswers((count) => count + 1);
   };
   const interaction = state?.interaction;
+  const isMcpAuth = state?.purpose === "mcp";
+  const methods = signInChoices(state?.methods ?? []);
+  const signOutLabel = isMcpAuth ? m(msg("Forget MCP sign-ins")) : m(msg("Sign out"));
+  const switchLabel = isMcpAuth ? m(msg("Connect MCP server")) : m(msg("Switch account"));
   const draftId = `${state?.flowId ?? ""}:${interaction?.id ?? ""}`;
   const fields = values.id === draftId ? values.fields : {};
   const setField = (name: string, value: string) =>
@@ -303,12 +308,14 @@ export function ProviderAccount(props: {
     !needsExternalSetup &&
     provider.setup?.canAuthenticate !== false &&
     provider.enabled &&
-    provider.installed;
+    provider.installed &&
+    (!isMcpAuth || methods.length > 0);
   const signOutOfAgent = canSignOutOfAcpAgent(provider);
   const canSignOut =
     !active &&
     (signOutOfAgent ||
-      (signedIn && (provider.auth.canLogout ?? provider.setup?.canAuthenticate) === true));
+      ((signedIn || isMcpAuth) &&
+        (provider.auth.canLogout ?? provider.setup?.canAuthenticate) === true));
   const signOutBlocked = active ? null : providerSignOutBlocked(provider);
   const agentAction = active ? undefined : provider.auth.action;
   const documentationUrl = needsExternalSetup ? provider.setup?.documentationUrl : undefined;
@@ -398,8 +405,13 @@ export function ProviderAccount(props: {
         ? m(msg("Signed out."))
         : install !== null && install.kind !== "offer" && !signedIn
           ? install.status
-          : providerAccountStatus(provider, state, { discovering }, m);
-  const methods = signInChoices(state?.methods ?? []);
+          : isMcpAuth
+            ? m(
+                msg(
+                  "MCP servers sign in separately from your Kiro account. Credentials are saved on this environment.",
+                ),
+              )
+            : providerAccountStatus(provider, state, { discovering }, m);
   const footer =
     showCallback && !callbackIsCode
       ? m(msg("After signing in, paste the address of the page your browser ends on."))
@@ -411,7 +423,7 @@ export function ProviderAccount(props: {
             ? m(CHATGPT_ACCOUNT_HINT)
             : signInKey?.footer;
   const { name, program } = providerNames(provider);
-  const email = signedIn && !active ? provider.auth.email?.trim() : undefined;
+  const email = signedIn && !active && !isMcpAuth ? provider.auth.email?.trim() : undefined;
   const removeMethod = async (method: ProviderAuthMethod) => {
     const confirmed = await confirm({
       title: m(msg("Remove this incomplete connection?")),
@@ -434,16 +446,20 @@ export function ProviderAccount(props: {
       await showAlert(m(msg("Can't sign out")), m(signOutBlocked));
       return;
     }
-    const warning = m(
-      msg`Running threads sharing this sign-in on ${{ environment: props.environmentLabel }} will stop. Thread history is kept.`,
-    );
+    const warning = isMcpAuth
+      ? m(
+          msg`Forget all Kiro MCP sign-ins on ${{ environment: props.environmentLabel }}? Running Kiro threads will stop. Your Kiro account stays signed in.`,
+        )
+      : m(
+          msg`Running threads sharing this sign-in on ${{ environment: props.environmentLabel }} will stop. Thread history is kept.`,
+        );
     const note = providerSignOutNote(provider, props.environmentLabel);
     const choice = await showAlert(
-      m(msg("Sign out?")),
+      isMcpAuth ? m(msg("Forget MCP sign-ins?")) : m(msg("Sign out?")),
       note === null ? warning : `${warning}\n\n${m(note)}`,
       [
         { title: m(msg("Cancel")), style: "cancel" },
-        { title: m(msg("Sign out")), style: "destructive" },
+        { title: signOutLabel, style: "destructive" },
       ],
     );
     if (choice !== 1) return;
@@ -494,11 +510,11 @@ export function ProviderAccount(props: {
     ...(!canSignIn
       ? []
       : methods.length > 1
-        ? methodItems(m(msg("Switch account")))
+        ? methodItems(switchLabel)
         : [
             {
               id: "change",
-              title: m(msg("Switch account")),
+              title: switchLabel,
               systemImage: "person.crop.circle",
               disabled,
             },
@@ -507,7 +523,7 @@ export function ProviderAccount(props: {
       ? [
           {
             id: "signOut",
-            title: m(msg("Sign out")),
+            title: signOutLabel,
             systemImage: "rectangle.portrait.and.arrow.right",
             destructive: true,
             disabled: signOutOfAgent ? pending : disabled,
@@ -573,7 +589,7 @@ export function ProviderAccount(props: {
         );
       }}
     />
-  ) : (signedIn || signOutOfAgent) && !active && accountItems.length > 0 ? (
+  ) : (signedIn || signOutOfAgent || isMcpAuth) && !active && accountItems.length > 0 ? (
     <EllipsisMenu
       pill
       accessibilityTitle={m(msg`${{ provider: name }} account options`)}
@@ -655,6 +671,21 @@ export function ProviderAccount(props: {
           )
         }
       />
+      {isMcpAuth && state.mcpServers ? (
+        <>
+          <TextBlock
+            title={m(msg("MCP server connections"))}
+            lines={[
+              m(
+                msg(
+                  "Start a Kiro thread to check connections. Last check shows a previous session's result.",
+                ),
+              ),
+            ]}
+          />
+          <McpConnections servers={state.mcpServers} />
+        </>
+      ) : null}
       {failure === null ? null : (
         <ProblemRow
           key="problem"
@@ -822,6 +853,41 @@ export function InstallProgress({ percent }: { readonly percent: number }) {
         />
       </View>
     </View>
+  );
+}
+
+function McpConnections({
+  servers,
+}: {
+  readonly servers: NonNullable<ProviderAuthState["mcpServers"]>;
+}) {
+  const m = useMessages();
+  const statusLabels = {
+    Connected: m(msg("Connected")),
+    Connecting: m(msg("Connecting")),
+    "Authentication required": m(msg("Authentication required")),
+    "Connection failed": m(msg("Connection failed")),
+    "Not connected": m(msg("Not connected")),
+    "Not checked": m(msg("Not checked")),
+    Disabled: m(msg("Disabled")),
+  };
+  return servers.length === 0 ? (
+    <TextBlock lines={[m(msg("No MCP servers discovered."))]} />
+  ) : (
+    servers.map((server) => {
+      const status = statusLabels[server.status];
+      return (
+        <TextBlock
+          key={server.id}
+          title={server.name}
+          lines={[
+            !server.live && server.status !== "Not checked" && server.status !== "Disabled"
+              ? m(msg`Last check: ${{ status }}`)
+              : status,
+          ]}
+        />
+      );
+    })
   );
 }
 

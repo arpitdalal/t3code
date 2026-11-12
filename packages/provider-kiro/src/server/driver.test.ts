@@ -1,19 +1,32 @@
 import { assert, describe, it } from "@effect/vitest";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { parsePermissionRequest } from "@t3tools/provider-acp/server/runtimeModel";
+import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
+import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
+import * as Sink from "effect/Sink";
+import * as Stream from "effect/Stream";
+import * as HttpClient from "effect/http/HttpClient";
+import * as ChildProcess from "effect/process/ChildProcess";
+import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+
 import { KiroSettings } from "../settings.ts";
 import { kiroApprovalPresentation } from "./acpSupport.ts";
+import { KiroDriver } from "./driver.ts";
 import { buildInitialKiroProviderSnapshot, kiroAuthFromWhoami } from "./status.ts";
 
 const decodeKiroSettings = Schema.decodeEffect(KiroSettings);
 
 describe("KiroDriver", () => {
-  it.effect("reports that Kiro cannot generate application text", () =>
+  it.effect("reports that Kiro can generate application text", () =>
     Effect.gen(function* () {
       const settings = yield* decodeKiroSettings({ enabled: true });
       const snapshot = yield* buildInitialKiroProviderSnapshot(settings);
-      assert.strictEqual(snapshot.supportsTextGeneration, false);
+      assert.strictEqual(snapshot.supportsTextGeneration, true);
     }),
   );
 
@@ -210,4 +223,76 @@ describe("KiroDriver", () => {
     );
     assert.isUndefined(commandSubjectPresentation);
   });
+});
+
+const homeBinarySettings = Schema.decodeSync(KiroSettings)({ binaryPath: "~/.local/bin/kiro-cli" });
+
+const layerTest = AdapterHarness.testLayer({ runBackgroundWork: false }).pipe(
+  Layer.provideMerge(
+    Layer.succeed(
+      HttpClient.HttpClient,
+      HttpClient.make(() => Effect.die("Probing Kiro must not make an HTTP request")),
+    ),
+  ),
+  Layer.provideMerge(
+    Layer.succeed(
+      ProviderEventLoggers.ProviderEventLoggers,
+      ProviderEventLoggers.NoOpProviderEventLoggers,
+    ),
+  ),
+);
+
+/** Records each spawned command and answers only `--version`. */
+function recordingSpawner(launches: Array<string>) {
+  return ChildProcessSpawner.make((command) => {
+    const standard = ChildProcess.isStandardCommand(command);
+    if (standard) launches.push(command.command);
+    const version = standard && command.args.join(" ") === "--version";
+    return Effect.succeed(
+      ChildProcessSpawner.makeHandle({
+        pid: ChildProcessSpawner.ProcessId(1),
+        exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(version ? 0 : 2)),
+        exitStatus: Effect.succeed({
+          _tag: "Exited",
+          code: ChildProcessSpawner.ExitCode(version ? 0 : 2),
+        }),
+        isRunning: Effect.succeed(false),
+        kill: () => Effect.void,
+        unref: Effect.succeed(Effect.void),
+        stdin: Sink.drain,
+        stdout: version ? Stream.encodeText(Stream.make("2.32.0\n")) : Stream.empty,
+        stderr: Stream.empty,
+        all: Stream.empty,
+        getInputFd: () => Sink.drain,
+        getOutputFd: () => Stream.empty,
+      }),
+    );
+  });
+}
+
+it.layer(layerTest)("KiroDriver binary path", (it) => {
+  it.effect("probes a ~/ binary path from the home directory", () =>
+    Effect.gen(function* () {
+      const path = yield* Path.Path;
+      const launches: Array<string> = [];
+      const instance = yield* KiroDriver.create({
+        instanceId: ProviderInstanceId.make("kiro-home"),
+        displayName: undefined,
+        accentColor: undefined,
+        enabled: true,
+        environment: [{ name: "KIRO_HOME", value: "/test-home/.kiro", sensitive: false }],
+        config: homeBinarySettings,
+      }).pipe(
+        Effect.provideService(HostProcess.HomeDirectory, "/test-home"),
+        Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, recordingSpawner(launches)),
+      );
+      const snapshot = yield* instance.snapshot.refresh;
+      assert.isNotEmpty(launches);
+      assert.deepEqual(
+        [...new Set(launches)],
+        [path.join("/test-home", ".local", "bin", "kiro-cli")],
+      );
+      assert.isTrue(snapshot.installed);
+    }),
+  );
 });

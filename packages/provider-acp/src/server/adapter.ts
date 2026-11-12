@@ -561,6 +561,9 @@ export interface AcpAdapterFlavor {
   readonly clientCapabilitiesMeta?: NonNullable<
     EffectAcpSchema.InitializeRequest["clientCapabilities"]
   >["_meta"];
+  readonly sessionMetadata?: (
+    notification: EffectAcpSchema.SessionNotification,
+  ) => OrchestrationV2ProviderThreadNativeMetadata | undefined;
   readonly mcpOverHttp?: boolean;
   /**
    * The agent has no tool search of its own, so T3 lists optional tools on demand.
@@ -8492,6 +8495,7 @@ export const makeAcpAdapter = Effect.fn("makeAcpAdapter")(function* (options: Ac
                 const merged = {
                   ...current.get(notification.sessionId),
                   ...stateEvent.metadata,
+                  ...flavor.sessionMetadata?.(notification),
                 };
                 return [merged, new Map(current).set(notification.sessionId, merged)] as const;
               });

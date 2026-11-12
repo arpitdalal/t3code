@@ -33,7 +33,7 @@ import {
   providerNeedsInstall,
 } from "@t3tools/client-runtime/provider-install";
 import type { AcpRegistryUrlAuthAction } from "@t3tools/contracts/acpRegistry";
-import type { ProviderAuthResponse } from "@t3tools/contracts/providerSetup";
+import type { ProviderAuthResponse, ProviderAuthState } from "@t3tools/contracts/providerSetup";
 import type { ServerProvider } from "@t3tools/contracts/server";
 import { useAtomValue } from "@effect/atom-react";
 import { useRef, useState } from "react";
@@ -123,6 +123,8 @@ export function ProviderAccount({
   const [signedOutOfAgent, setSignedOutOfAgent] = useState(false);
   const [draft, setDraft] = useState({ id: "", values: {} as Record<string, string> });
   const state = auth.data;
+  const isMcpAuth = state?.purpose === "mcp";
+  const signOutLabel = isMcpAuth ? gt`Forget MCP sign-ins` : gt`Sign out`;
   const interaction = state?.interaction;
   const draftId = `${state?.flowId ?? ""}:${interaction?.id ?? ""}`;
   const values = draft.id === draftId ? draft.values : {};
@@ -176,7 +178,7 @@ export function ProviderAccount({
     if (sent) setDraft({ id: "", values: {} });
   };
   const { name, program } = providerNames(provider);
-  const email = signedIn && !active ? provider.auth.email?.trim() : undefined;
+  const email = signedIn && !active && !isMcpAuth ? provider.auth.email?.trim() : undefined;
   const methods = signInChoices(state?.methods ?? []);
   const hasSavedAccounts = savedChatGptAccounts(methods).length > 0;
   // The status line says why a provider that is missing or turned off can't sign in.
@@ -185,12 +187,14 @@ export function ProviderAccount({
     !needsExternalSetup &&
     provider.setup?.canAuthenticate !== false &&
     provider.enabled &&
-    provider.installed;
+    provider.installed &&
+    (!isMcpAuth || methods.length > 0);
   const signInDisabled = disabled || state === null;
   const signOutOfAgent = canSignOutOfAcpAgent(provider);
   const canSignOut =
     !active &&
-    (signOutOfAgent || (signedIn && (provider.auth.canLogout ?? provider.setup?.canAuthenticate)));
+    (signOutOfAgent ||
+      ((signedIn || isMcpAuth) && (provider.auth.canLogout ?? provider.setup?.canAuthenticate)));
   const signOutBlocked = active ? null : providerSignOutBlocked(provider);
   const agentAction = active ? undefined : provider.auth.action;
   const documentationUrl = needsExternalSetup ? provider.setup?.documentationUrl : undefined;
@@ -214,7 +218,9 @@ export function ProviderAccount({
         ? gt`Signed out.`
         : install !== null && install.kind !== "offer" && !signedIn
           ? install.status
-          : providerAccountStatus(provider, state, { discovering: isDiscovering }, m);
+          : isMcpAuth
+            ? gt`MCP servers sign in separately from your Kiro account. Credentials are saved on this environment.`
+            : providerAccountStatus(provider, state, { discovering: isDiscovering }, m);
   // A provider with several sign-in methods picks one from a menu on the same control.
   const methodActions: MenuAction[] = methods.map((method) => ({
     id: `method:${method.id}`,
@@ -244,20 +250,26 @@ export function ProviderAccount({
       Dialog.alert(gt`Can't sign out`, m(signOutBlocked));
       return;
     }
-    const warning = gt`Running threads sharing this sign-in on ${{ environment: environment.label }} will stop. Thread history is kept.`;
+    const warning = isMcpAuth
+      ? gt`Forget all Kiro MCP sign-ins on ${{ environment: environment.label }}? Running Kiro threads will stop. Your Kiro account stays signed in.`
+      : gt`Running threads sharing this sign-in on ${{ environment: environment.label }} will stop. Thread history is kept.`;
     const note = providerSignOutNote(provider, environment.label);
-    Dialog.alert(gt`Sign out?`, note === null ? warning : `${warning}\n\n${m(note)}`, [
-      { text: gt`Cancel`, style: "cancel" },
-      {
-        text: gt`Sign out`,
-        style: "destructive",
-        onPress: () => {
-          void run(() => (signOutOfAgent ? logoutAgent(target) : logout(target))).then((done) => {
-            if (done && signOutOfAgent) setSignedOutOfAgent(true);
-          });
+    Dialog.alert(
+      isMcpAuth ? gt`Forget MCP sign-ins?` : gt`Sign out?`,
+      note === null ? warning : `${warning}\n\n${m(note)}`,
+      [
+        { text: gt`Cancel`, style: "cancel" },
+        {
+          text: signOutLabel,
+          style: "destructive",
+          onPress: () => {
+            void run(() => (signOutOfAgent ? logoutAgent(target) : logout(target))).then((done) => {
+              if (done && signOutOfAgent) setSignedOutOfAgent(true);
+            });
+          },
         },
-      },
-    ]);
+      ],
+    );
   }
   function openDocs(url: string) {
     void tryOpenExternalUrl(url).then((opened) => {
@@ -316,7 +328,7 @@ export function ProviderAccount({
       ? [
           {
             id: "change",
-            title: gt`Switch account`,
+            title: isMcpAuth ? gt`Connect MCP server` : gt`Switch account`,
             image: "person.crop.circle",
             attributes: { disabled: signInDisabled },
             ...(methodActions.length > 1
@@ -334,7 +346,7 @@ export function ProviderAccount({
       ? [
           {
             id: "signOut",
-            title: gt`Sign out`,
+            title: signOutLabel,
             image: "rectangle.portrait.and.arrow.right",
             attributes: {
               destructive: true,
@@ -382,7 +394,7 @@ export function ProviderAccount({
         void run(() => cancel({ environmentId, input: { instanceId, flowId: state.flowId! } }));
       }}
     />
-  ) : (signedIn || signOutOfAgent) && !active && accountActions.length > 0 ? (
+  ) : (signedIn || signOutOfAgent || isMcpAuth) && !active && accountActions.length > 0 ? (
     <Menu
       accessible
       accessibilityRole="button"
@@ -499,6 +511,11 @@ export function ProviderAccount({
           </View>
         )}
       </View>
+      {isMcpAuth && state.mcpServers ? (
+        <View className="px-4 pb-3">
+          <ProviderMcpConnections servers={state.mcpServers} />
+        </View>
+      ) : null}
       {failure === null ? null : (
         <ProblemRow
           key="problem"
@@ -654,6 +671,44 @@ export function ProviderAccount({
         : null}
       {active ? null : signInKey?.row}
     </SettingsSection>
+  );
+}
+
+function ProviderMcpConnections({
+  servers,
+}: {
+  readonly servers: NonNullable<ProviderAuthState["mcpServers"]>;
+}) {
+  const gt = useGT();
+  const statusLabels = {
+    Connected: gt`Connected`,
+    Connecting: gt`Connecting`,
+    "Authentication required": gt`Authentication required`,
+    "Connection failed": gt`Connection failed`,
+    "Not connected": gt`Not connected`,
+    "Not checked": gt`Not checked`,
+    Disabled: gt`Disabled`,
+  };
+  return (
+    <View className="gap-2">
+      <Text className="text-xs text-foreground-muted">
+        {gt`Start a Kiro thread to check connections. Last check shows a previous session's result.`}
+      </Text>
+      {servers.length === 0 ? (
+        <Text>{gt`No MCP servers discovered.`}</Text>
+      ) : (
+        servers.map((server) => (
+          <View key={server.id} className="gap-1">
+            <Text className="text-sm text-foreground">{server.name}</Text>
+            <Text accessibilityLiveRegion="polite" className="text-sm text-foreground-muted">
+              {!server.live && server.status !== "Not checked" && server.status !== "Disabled"
+                ? gt`Last check: ${{ status: statusLabels[server.status] }}`
+                : statusLabels[server.status]}
+            </Text>
+          </View>
+        ))
+      )}
+    </View>
   );
 }
 
