@@ -12817,5 +12817,22 @@
   "0ee67c40e79362f8": "Falta la carpeta de trabajo",
   "2df76011417604dd": "Este hilo continuará en una carpeta vacía. La conversación se queda aquí.",
   "9ed416604a3e6a5f": "La conversación sigue en el hilo. Los archivos se quedan en su carpeta actual.",
-  "6837963e9a802a65": "Carpeta actual"
+  "6837963e9a802a65": "Carpeta actual",
+  "2df9d499136e0c03": "Los servidores MCP requieren un inicio de sesión independiente de tu cuenta de Kiro. Las credenciales se guardan en este entorno.",
+  "b5660cd267c1a97a": "¿Olvidar los inicios de sesión de MCP?",
+  "a1036aa898a0acdc": [
+    "¿Olvidar todos los inicios de sesión de Kiro MCP en ",
+    ["environment"],
+    "? Los hilos de Kiro activos se detendrán. Tu cuenta de Kiro seguirá conectada."
+  ],
+  "a4e76301b93c97ca": "Olvidar inicios de sesión de MCP",
+  "4c7ddfeee6e7819c": "Conectar servidor MCP",
+  "923433741e1c10a2": "Conectado",
+  "81637e5d81ca080e": "Conectando",
+  "e651a6ace2617580": "Se requiere autenticación",
+  "1bd6cbce8aeaade3": "Sin comprobar",
+  "e42fd25c651cf773": "Desactivado",
+  "eaec0ef835b000c2": "Inicia un hilo de Kiro para comprobar las conexiones. La última comprobación muestra el resultado de una sesión anterior.",
+  "7e70266cd05aef0e": "No se encontraron servidores MCP.",
+  "c6b18cfdf76efce6": ["Última comprobación: ", ["status"]]
 }

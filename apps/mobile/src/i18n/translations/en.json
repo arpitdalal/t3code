@@ -12609,5 +12609,22 @@
   "0ee67c40e79362f8": "Workspace folder missing",
   "2df76011417604dd": "This thread will continue in an empty folder. Its conversation stays here.",
   "9ed416604a3e6a5f": "The conversation stays with the thread. Files stay in their current folder.",
-  "6837963e9a802a65": "Current folder"
+  "6837963e9a802a65": "Current folder",
+  "2df9d499136e0c03": "MCP servers sign in separately from your Kiro account. Credentials are saved on this environment.",
+  "b5660cd267c1a97a": "Forget MCP sign-ins?",
+  "a1036aa898a0acdc": [
+    "Forget all Kiro MCP sign-ins on ",
+    ["environment"],
+    "? Running Kiro threads will stop. Your Kiro account stays signed in."
+  ],
+  "a4e76301b93c97ca": "Forget MCP sign-ins",
+  "4c7ddfeee6e7819c": "Connect MCP server",
+  "923433741e1c10a2": "Connected",
+  "81637e5d81ca080e": "Connecting",
+  "e651a6ace2617580": "Authentication required",
+  "1bd6cbce8aeaade3": "Not checked",
+  "e42fd25c651cf773": "Disabled",
+  "eaec0ef835b000c2": "Start a Kiro thread to check connections. Last check shows a previous session's result.",
+  "7e70266cd05aef0e": "No MCP servers discovered.",
+  "c6b18cfdf76efce6": ["Last check: ", ["status"]]
 }

@@ -22304,5 +22304,18 @@
   "9ed416604a3e6a5f": "Der Gesprächsverlauf bleibt im Thread. Die Dateien bleiben in ihrem aktuellen Ordner.",
   "6837963e9a802a65": "Aktueller Ordner",
   "cf13d3cec58613fb": "Kein Projekt",
-  "dbdefddd97dbdbac": "Thread verschieben"
+  "dbdefddd97dbdbac": "Thread verschieben",
+  "e651a6ace2617580": "Anmeldung erforderlich",
+  "2df9d499136e0c03": "MCP-Server verwenden eine separate Anmeldung. Die Zugangsdaten werden in dieser Umgebung gespeichert.",
+  "4c7ddfeee6e7819c": "MCP-Server verbinden",
+  "a1036aa898a0acdc": [
+    "Alle Kiro-MCP-Anmeldungen in ",
+    ["environment"],
+    " löschen? Laufende Kiro-Threads werden gestoppt. Dein Kiro-Konto bleibt angemeldet."
+  ],
+  "a4e76301b93c97ca": "MCP-Anmeldungen löschen",
+  "eaec0ef835b000c2": "Starte einen Kiro-Thread, um die Verbindungen zu prüfen. Die letzte Prüfung zeigt das Ergebnis einer früheren Sitzung.",
+  "7e70266cd05aef0e": "Keine MCP-Server gefunden.",
+  "6538eb4f261fd47e": "MCP-Serververbindungen",
+  "c6b18cfdf76efce6": ["Letzte Prüfung: ", ["status"]]
 }

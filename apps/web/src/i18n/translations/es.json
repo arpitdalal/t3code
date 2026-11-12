@@ -22236,5 +22236,18 @@
   "9ed416604a3e6a5f": "La conversación sigue en el hilo. Los archivos se quedan en su carpeta actual.",
   "6837963e9a802a65": "Carpeta actual",
   "cf13d3cec58613fb": "Sin proyecto",
-  "dbdefddd97dbdbac": "Mover hilo"
+  "dbdefddd97dbdbac": "Mover hilo",
+  "e651a6ace2617580": "Se requiere autenticación",
+  "2df9d499136e0c03": "Los servidores MCP requieren un inicio de sesión independiente de tu cuenta de Kiro. Las credenciales se guardan en este entorno.",
+  "4c7ddfeee6e7819c": "Conectar servidor MCP",
+  "a1036aa898a0acdc": [
+    "¿Olvidar todos los inicios de sesión de Kiro MCP en ",
+    ["environment"],
+    "? Los hilos de Kiro activos se detendrán. Tu cuenta de Kiro seguirá conectada."
+  ],
+  "a4e76301b93c97ca": "Olvidar inicios de sesión de MCP",
+  "eaec0ef835b000c2": "Inicia un hilo de Kiro para comprobar las conexiones. La última comprobación muestra el resultado de una sesión anterior.",
+  "7e70266cd05aef0e": "No se encontraron servidores MCP.",
+  "6538eb4f261fd47e": "Conexiones a servidores MCP",
+  "c6b18cfdf76efce6": ["Última comprobación: ", ["status"]]
 }

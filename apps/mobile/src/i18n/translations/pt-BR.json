@@ -12809,5 +12809,22 @@
   "0ee67c40e79362f8": "Pasta de trabalho ausente",
   "2df76011417604dd": "Esta conversa continuará em uma pasta vazia. O histórico permanece aqui.",
   "9ed416604a3e6a5f": "O histórico da conversa é mantido. Os arquivos ficam na pasta atual.",
-  "6837963e9a802a65": "Pasta atual"
+  "6837963e9a802a65": "Pasta atual",
+  "2df9d499136e0c03": "Os servidores MCP usam um login separado da sua conta do Kiro. As credenciais são salvas neste ambiente.",
+  "b5660cd267c1a97a": "Esquecer os logins do MCP?",
+  "a1036aa898a0acdc": [
+    "Esquecer todos os logins do Kiro MCP em ",
+    ["environment"],
+    "? As conversas do Kiro em andamento serão interrompidas. Sua conta do Kiro continuará conectada."
+  ],
+  "a4e76301b93c97ca": "Esquecer logins do MCP",
+  "4c7ddfeee6e7819c": "Conectar servidor MCP",
+  "923433741e1c10a2": "Conectado",
+  "81637e5d81ca080e": "Conectando",
+  "e651a6ace2617580": "Autenticação necessária",
+  "1bd6cbce8aeaade3": "Não verificado",
+  "e42fd25c651cf773": "Desativado",
+  "eaec0ef835b000c2": "Inicie uma conversa do Kiro para verificar as conexões. A última verificação mostra o resultado de uma sessão anterior.",
+  "7e70266cd05aef0e": "Nenhum servidor MCP encontrado.",
+  "c6b18cfdf76efce6": ["Última verificação: ", ["status"]]
 }

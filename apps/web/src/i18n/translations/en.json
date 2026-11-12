@@ -21946,5 +21946,18 @@
   "9ed416604a3e6a5f": "The conversation stays with the thread. Files stay in their current folder.",
   "6837963e9a802a65": "Current folder",
   "cf13d3cec58613fb": "No project",
-  "dbdefddd97dbdbac": "Move thread"
+  "dbdefddd97dbdbac": "Move thread",
+  "e651a6ace2617580": "Authentication required",
+  "2df9d499136e0c03": "MCP servers sign in separately from your Kiro account. Credentials are saved on this environment.",
+  "4c7ddfeee6e7819c": "Connect MCP server",
+  "a1036aa898a0acdc": [
+    "Forget all Kiro MCP sign-ins on ",
+    ["environment"],
+    "? Running Kiro threads will stop. Your Kiro account stays signed in."
+  ],
+  "a4e76301b93c97ca": "Forget MCP sign-ins",
+  "eaec0ef835b000c2": "Start a Kiro thread to check connections. Last check shows a previous session's result.",
+  "7e70266cd05aef0e": "No MCP servers discovered.",
+  "6538eb4f261fd47e": "MCP server connections",
+  "c6b18cfdf76efce6": ["Last check: ", ["status"]]
 }

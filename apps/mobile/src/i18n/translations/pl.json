@@ -13853,5 +13853,22 @@
   "0ee67c40e79362f8": "Brak folderu roboczego",
   "2df76011417604dd": "Ten wątek będzie kontynuowany w pustym folderze. Historia rozmowy zostanie tutaj.",
   "9ed416604a3e6a5f": "Historia rozmowy zostanie w wątku. Pliki pozostaną w bieżącym folderze.",
-  "6837963e9a802a65": "Bieżący folder"
+  "6837963e9a802a65": "Bieżący folder",
+  "2df9d499136e0c03": "Logowanie do serwerów MCP odbywa się osobno od logowania do konta Kiro. Dane logowania są zapisywane w tym środowisku.",
+  "b5660cd267c1a97a": "Usunąć dane logowania do MCP?",
+  "a1036aa898a0acdc": [
+    "Usunąć wszystkie dane logowania Kiro do MCP w środowisku ",
+    ["environment"],
+    "? Aktywne wątki Kiro zostaną zatrzymane. Konto Kiro pozostanie zalogowane."
+  ],
+  "a4e76301b93c97ca": "Usuń dane logowania do MCP",
+  "4c7ddfeee6e7819c": "Połącz serwer MCP",
+  "923433741e1c10a2": "Połączono",
+  "81637e5d81ca080e": "Łączenie",
+  "e651a6ace2617580": "Wymagane uwierzytelnienie",
+  "1bd6cbce8aeaade3": "Nie sprawdzono",
+  "e42fd25c651cf773": "Wyłączono",
+  "eaec0ef835b000c2": "Rozpocznij wątek Kiro, aby sprawdzić połączenia. Ostatnie sprawdzenie pokazuje wynik z poprzedniej sesji.",
+  "7e70266cd05aef0e": "Nie znaleziono serwerów MCP.",
+  "c6b18cfdf76efce6": ["Ostatnie sprawdzenie: ", ["status"]]
 }

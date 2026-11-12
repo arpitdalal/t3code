@@ -12862,5 +12862,22 @@
   "0ee67c40e79362f8": "Dossier de travail introuvable",
   "2df76011417604dd": "Cette conversation continuera dans un dossier vide. Son historique reste ici.",
   "9ed416604a3e6a5f": "L’historique de la conversation est conservé. Les fichiers restent dans leur dossier actuel.",
-  "6837963e9a802a65": "Dossier actuel"
+  "6837963e9a802a65": "Dossier actuel",
+  "2df9d499136e0c03": "La connexion aux serveurs MCP est distincte de celle à votre compte Kiro. Les identifiants sont enregistrés dans cet environnement.",
+  "b5660cd267c1a97a": "Oublier les connexions MCP ?",
+  "a1036aa898a0acdc": [
+    "Oublier toutes les connexions Kiro MCP dans ",
+    ["environment"],
+    " ? Les fils Kiro en cours seront arrêtés. Votre compte Kiro restera connecté."
+  ],
+  "a4e76301b93c97ca": "Oublier les connexions MCP",
+  "4c7ddfeee6e7819c": "Connecter un serveur MCP",
+  "923433741e1c10a2": "Connecté",
+  "81637e5d81ca080e": "Connexion en cours",
+  "e651a6ace2617580": "Authentification requise",
+  "1bd6cbce8aeaade3": "Non vérifié",
+  "e42fd25c651cf773": "Désactivé",
+  "eaec0ef835b000c2": "Démarrez un fil Kiro pour vérifier les connexions. La dernière vérification affiche le résultat d’une session précédente.",
+  "7e70266cd05aef0e": "Aucun serveur MCP détecté.",
+  "c6b18cfdf76efce6": ["Dernière vérification : ", ["status"]]
 }

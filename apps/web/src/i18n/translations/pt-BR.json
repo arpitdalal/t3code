@@ -22250,5 +22250,18 @@
   "9ed416604a3e6a5f": "O histórico da conversa é mantido. Os arquivos ficam na pasta atual.",
   "6837963e9a802a65": "Pasta atual",
   "cf13d3cec58613fb": "Nenhum projeto",
-  "dbdefddd97dbdbac": "Mover thread"
+  "dbdefddd97dbdbac": "Mover thread",
+  "e651a6ace2617580": "Autenticação necessária",
+  "2df9d499136e0c03": "Os servidores MCP usam um login separado da sua conta do Kiro. As credenciais são salvas neste ambiente.",
+  "4c7ddfeee6e7819c": "Conectar servidor MCP",
+  "a1036aa898a0acdc": [
+    "Esquecer todos os logins do Kiro MCP em ",
+    ["environment"],
+    "? As conversas do Kiro em andamento serão interrompidas. Sua conta do Kiro continuará conectada."
+  ],
+  "a4e76301b93c97ca": "Esquecer logins do MCP",
+  "eaec0ef835b000c2": "Inicie uma conversa do Kiro para verificar as conexões. A última verificação mostra o resultado de uma sessão anterior.",
+  "7e70266cd05aef0e": "Nenhum servidor MCP encontrado.",
+  "6538eb4f261fd47e": "Conexões com servidores MCP",
+  "c6b18cfdf76efce6": ["Última verificação: ", ["status"]]
 }

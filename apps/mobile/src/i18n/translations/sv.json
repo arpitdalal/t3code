@@ -12682,5 +12682,22 @@
   "0ee67c40e79362f8": "Arbetsmappen saknas",
   "2df76011417604dd": "Tråden fortsätter i en tom mapp. Konversationen finns kvar här.",
   "9ed416604a3e6a5f": "Konversationen följer med tråden. Filerna ligger kvar i den nuvarande mappen.",
-  "6837963e9a802a65": "Nuvarande mapp"
+  "6837963e9a802a65": "Nuvarande mapp",
+  "2df9d499136e0c03": "MCP-servrar har en separat inloggning från ditt Kiro-konto. Inloggningsuppgifterna sparas i den här miljön.",
+  "b5660cd267c1a97a": "Glömma MCP-inloggningar?",
+  "a1036aa898a0acdc": [
+    "Glömma alla Kiro MCP-inloggningar i ",
+    ["environment"],
+    "? Pågående Kiro-trådar stoppas. Du förblir inloggad på ditt Kiro-konto."
+  ],
+  "a4e76301b93c97ca": "Glöm MCP-inloggningar",
+  "4c7ddfeee6e7819c": "Anslut MCP-server",
+  "923433741e1c10a2": "Ansluten",
+  "81637e5d81ca080e": "Ansluter",
+  "e651a6ace2617580": "Autentisering krävs",
+  "1bd6cbce8aeaade3": "Inte kontrollerad",
+  "e42fd25c651cf773": "Inaktiverad",
+  "eaec0ef835b000c2": "Starta en Kiro-tråd för att kontrollera anslutningarna. Den senaste kontrollen visar resultatet från en tidigare session.",
+  "7e70266cd05aef0e": "Inga MCP-servrar hittades.",
+  "c6b18cfdf76efce6": ["Senaste kontroll: ", ["status"]]
 }
